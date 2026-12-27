@@ -1,0 +1,179 @@
+---
+import type { Copy } from '@/content/es';
+import { number } from '@/content/fill';
+import { EXCHANGES, SOURCES } from '@/content/sources';
+import CrashLesson from '@/lessons/CrashLesson';
+import FundLesson from '@/lessons/FundLesson';
+import GlueLesson from '@/lessons/GlueLesson';
+import HeroLesson from '@/lessons/HeroLesson';
+import HistoryLesson from '@/lessons/HistoryLesson';
+import IndexLesson from '@/lessons/IndexLesson';
+import JourneyLesson from '@/lessons/JourneyLesson';
+import PeopleLesson from '@/lessons/PeopleLesson';
+import PriceLesson from '@/lessons/PriceLesson';
+import ShareLesson from '@/lessons/ShareLesson';
+import { path } from '@/ui/path';
+
+interface Props { t: Copy }
+const { t } = Astro.props;
+const other = t.lang === 'es' ? { href: path('/en/'), lang: 'en' } : { href: path('/'), lang: 'es' };
+const backed = (Object.keys(t.nav) as (keyof Copy['nav'])[]).map((id) => ({ id, list: SOURCES.filter((s) => s.chapter === id) })).filter((c) => c.list.length);
+const near = { rootMargin: '600px' };
+---
+<a class="skip" href="#main">{t.ui.skip}</a>
+<header class="bar">
+  <a class="bar__home" href="#corro">{t.ui.home}</a>
+  <button type="button" class="bar__menu" popovertarget="menu">{t.ui.menu}</button>
+  <nav id="menu" popover aria-label={t.ui.menu}>
+    <ul>{Object.entries(t.nav).map(([id, name]) => <li><a href={`#${id}`}>{name}</a></li>)}</ul>
+  </nav>
+  <a class="bar__lang" href={other.href} hreflang={other.lang} lang={other.lang}>{t.ui.otherLang}</a>
+  <button type="button" class="bar__theme">
+    <span class="to-dark">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 14.6 14.6 20H9.4L4 14.6V9.4L9.4 4h1.8a7.4 7.4 0 0 0 8.8 8.8z" /></svg>
+      <span class="hidden">{t.ui.toDark}</span>
+    </span>
+    <span class="to-light">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 7h4l3 3v4l-3 3h-4l-3-3v-4zM11 1.5h2v3h-2zM11 19.500h2v3h-2zM1.500 11h3v2h-3zM19.500 11h3v2h-3zM4 5.400 5.400 4l2.100 2.100-1.400 1.400zM16.500 17.900l1.400-1.400L20 18.600 18.600 20zM4 18.600l2.100-2.100 1.400 1.400L5.400 20zM16.500 6.100 18.600 4 20 5.400l-2.100 2.100z" /></svg>
+      <span class="hidden">{t.ui.toLight}</span>
+    </span>
+  </button>
+</header>
+
+<main id="main" tabindex="-1">
+  <HeroLesson client:load t={t.hero} ui={t.ui} />
+
+  <p class="turn small">{t.ui.turn}</p>
+
+  <section class="chapter" id="share" aria-labelledby="share-title">
+    <ShareLesson client:visible={near} t={t.share} ui={t.ui} lang={t.lang}>
+      <h2 id="share-title">{t.share.title}</h2>
+      <p class="intro">{t.share.intro}</p>
+    </ShareLesson>
+    <div class="notes">{t.share.facts.map((f) => <div><h3>{f.title}</h3><p>{f.text}</p></div>)}</div>
+  </section>
+
+  <section class="chapter" id="history" aria-labelledby="history-title">
+    <div class="head"><h2 id="history-title">{t.history.title}</h2><p class="intro">{t.history.intro}</p></div>
+    <HistoryLesson client:visible={near} t={t.history} ui={t.ui} />
+    <div class="aside"><h3>{t.history.corroTitle}</h3><p>{t.history.corro}</p></div>
+  </section>
+
+  <section class="chapter chapter--paper" id="journey" aria-labelledby="journey-title">
+    <div class="head"><h2 id="journey-title">{t.journey.title}</h2><p class="intro">{t.journey.intro}</p></div>
+    <JourneyLesson client:visible={near} t={t.journey} ui={t.ui} />
+    <div class="notes notes--two">{t.journey.others.map((f) => <div><h3>{f.title}</h3><p>{f.text}</p></div>)}</div>
+  </section>
+
+  <section class="chapter" id="price" aria-labelledby="price-title">
+    <div class="head"><h2 id="price-title">{t.price.title}</h2><p class="intro">{t.price.intro}</p></div>
+    <PriceLesson client:visible={near} t={t.price} ui={t.ui} />
+  </section>
+
+  <section class="chapter" id="index" aria-labelledby="index-title">
+    <div class="head"><h2 id="index-title">{t.index.title}</h2><p class="intro">{t.index.intro}</p></div>
+    <IndexLesson client:visible={near} t={t.index} ui={t.ui} lang={t.lang} />
+  </section>
+
+  <section class="chapter chapter--paper" id="funds" aria-labelledby="funds-title">
+    <div class="head"><h2 id="funds-title">{t.funds.title}</h2><p class="intro">{t.funds.intro}</p></div>
+    <FundLesson client:visible={near} t={t.funds} ui={t.ui} lang={t.lang} />
+    <div class="compare">
+      <table>
+        <caption>{t.funds.tableTitle}</caption>
+        <thead><tr><td></td><th scope="col">{t.funds.fund}</th><th scope="col">{t.funds.etf}</th></tr></thead>
+        <tbody>
+          {t.funds.rows.map((r) => (
+            <tr><th scope="row">{r.name}</th>
+              {r.fund === r.etf ? <td colspan="2" class="shared">{r.fund}</td> : <Fragment><td data-name={t.funds.fund}>{r.fund}</td><td data-name={t.funds.etf}>{r.etf}</td></Fragment>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{t.funds.myth}</p>
+    </div>
+    <GlueLesson client:visible={near} t={t.funds.glue} ui={t.ui} lang={t.lang}>
+      <h3 class="subhead">{t.funds.glue.title}</h3>
+      <p>{t.funds.glue.intro}</p>
+    </GlueLesson>
+  </section>
+
+  <section class="chapter chapter--ink" id="crashes" aria-labelledby="crashes-title">
+    <div class="head"><h2 id="crashes-title">{t.crashes.title}</h2><p class="intro">{t.crashes.intro}</p></div>
+    <CrashLesson client:visible={near} t={t.crashes} ui={t.ui} lang={t.lang} />
+    <div class="notes notes--two">
+      <div><h3>{t.crashes.brakes}</h3><p>{t.crashes.brakesText}</p></div>
+      <p class="small">{t.crashes.note}</p>
+    </div>
+  </section>
+
+  <section class="chapter" id="people" aria-labelledby="people-title">
+    <div class="head"><h2 id="people-title">{t.people.title}</h2><p class="intro">{t.people.intro}</p></div>
+    <PeopleLesson client:visible={near} t={t.people} ui={t.ui} />
+    <div class="exchanges">
+      <h3 class="subhead">{t.people.exchanges}</h3>
+      <ol>
+        {EXCHANGES.map((v, i) => (
+          <li style={`--size:${v / EXCHANGES[0]!}`}><span>{t.people.exchangeNames[i]}</span><strong>{number(t.lang, v, 1)}</strong></li>
+        ))}
+      </ol>
+      <p class="small">{t.people.exchangesNote}</p>
+    </div>
+  </section>
+
+  <section class="end" aria-labelledby="end-title">
+    <h2 id="end-title">{t.end.title}</h2>
+    <p class="intro">{t.end.text}</p>
+    <a class="press" href="#corro">{t.end.again}</a>
+  </section>
+
+  <section class="sources" id="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">{t.end.sources}</h2>
+    <p class="intro">{t.end.sourcesText}</p>
+    <div class="sources__groups">
+      {backed.map(({ id, list }) => (
+        <section>
+          <h3>{t.nav[id]}</h3>
+          <ul>{list.map((s) => <li><a href={s.url} rel="noopener">{s.name}</a><p class="small">{t.lang === 'es' ? s.es : s.en}</p></li>)}</ul>
+        </section>
+      ))}
+    </div>
+    <p class="small">{t.end.checked}</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot__advice">{t.end.advice}</p>
+  <a class="foot__made" href="https://www.symmetricalcode.com/"><img src={path('symmetrical-code.svg')} alt="" width="36" height="36" loading="lazy" />{t.end.made}</a>
+</footer>
+
+<script>
+  import { announce, KEY, system } from '@/ui/theme';
+  import { flipFrom } from '@/ui/wave';
+  announce();
+  document.querySelector('.bar__theme')?.addEventListener('click', (e) => flipFrom(e.currentTarget as Element));
+  system().addEventListener('change', announce);
+  // Another tab changed the theme.
+  addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')!.content = e.newValue ?? 'light dark';
+    announce();
+  });
+
+  const menu = document.getElementById('menu');
+  // Links inside the page do not close a popover by themselves.
+  menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('a') && menu.matches(':popover-open')) menu.hidePopover(); });
+  // Changing language keeps the reader in the same chapter.
+  const lang = document.querySelector<HTMLAnchorElement>('.bar__lang');
+  const base = lang?.getAttribute('href') ?? '/';
+  const seen = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting || !lang) continue;
+      lang.href = target.id === 'corro' ? base : `${base}#${target.id}`;
+      document.querySelectorAll('#menu a').forEach((a) => {
+        if (a.getAttribute('href') === `#${target.id}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      });
+    }
+  }, { rootMargin: '-45% 0px -50%' });
+  document.querySelectorAll('main > section[id], main astro-island > section[id]').forEach((s) => seen.observe(s));
+</script>

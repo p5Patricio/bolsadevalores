@@ -1,0 +1,45 @@
+---
+import '@/styles/global.css';
+import displayFont from '@fontsource-variable/big-shoulders/files/big-shoulders-latin-wght-normal.woff2?url';
+import type { Copy } from '@/content/es';
+import { path } from '@/ui/path';
+import { KEY } from '@/ui/theme';
+interface Props { t: Copy }
+const { t } = Astro.props;
+const absolute = (to: string) => (Astro.site ? new URL(path(to), Astro.site).href : undefined);
+const here = t.lang === 'es' ? '/' : '/en/';
+---
+<!doctype html>
+<html lang={t.lang === 'es' ? 'es-MX' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline define:vars={{ KEY }}>
+      // Runs before the first paint, so a saved theme never flashes.
+      try {
+        const saved = localStorage.getItem(KEY);
+        if (saved === 'light' || saved === 'dark') document.querySelector('meta[name="color-scheme"]').content = saved;
+      } catch {}
+    </script>
+    <title>{t.meta.title}</title>
+    <meta name="description" content={t.meta.description} />
+    <meta name="theme-color" content="#ffae9b" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={t.meta.title} />
+    <meta property="og:description" content={t.meta.description} />
+    <meta property="og:locale" content={t.lang === 'es' ? 'es_MX' : 'en_US'} />
+    <link rel="icon" type="image/svg+xml" href={path('favicon.svg')} />
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    {Astro.site && (
+      <Fragment>
+        <link rel="canonical" href={absolute(here)} />
+        <meta property="og:url" content={absolute(here)} />
+        <link rel="alternate" hreflang="es" href={absolute('/')} />
+        <link rel="alternate" hreflang="en" href={absolute('/en/')} />
+        <link rel="alternate" hreflang="x-default" href={absolute('/')} />
+      </Fragment>
+    )}
+  </head>
+  <body><slot /></body>
+</html>
