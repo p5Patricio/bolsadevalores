@@ -1,6 +1,8 @@
-# El corro / The pit
+# Bolsa de valores
 
 An interactive page that explains the stock market with 3D scenes you can operate: what a share is, how an order travels, how a price appears, what an index weighs, how an ETF differs from a mutual fund, and who built it all. Spanish at `/`, English at `/en/`.
+
+Live at <https://p5patricio.github.io/bolsadevalores/>. The trading pit that opens the page is called "El corro" in Spanish and "The pit" in English.
 
 Portfolio piece by [Symmetrical Code](https://www.symmetricalcode.com/).
 
@@ -20,7 +22,9 @@ Set `SITE_URL` when building so canonical and language links point to the real d
 
 ## Publish it
 
-`.github/workflows/pages.yml` tests and builds every push to `main`, with the right address for GitHub Pages. To publish, open Settings > Pages in the repository, choose **GitHub Actions** as the source and run the workflow again.
+`.github/workflows/pages.yml` tests and builds every push to `main`, with the right address for GitHub Pages. Each push that passes is published.
+
+The subdomain reserved for this project is `bolsadevalores.symmetricalcode.com`. It is not configured yet. When it is, set `SITE_URL` to it in the workflow and remove `BASE_PATH`.
 
 ## How it is organised
 

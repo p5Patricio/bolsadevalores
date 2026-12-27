@@ -1,5 +1,5 @@
 /** The theme follows the system until the reader picks the other one. Only that choice is stored. */
-export const KEY = 'el-corro-theme';
+export const KEY = 'bolsadevalores-theme';
 /** Fired on `document` right after the theme changed, so the 3D scenes can repaint in the same frame. */
 export const CHANGED = 'themechange';
 

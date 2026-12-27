@@ -2,7 +2,7 @@
 export const es = {
   lang: 'es',
   meta: {
-    title: 'El corro: cómo funciona la bolsa de valores, en 3D',
+    title: 'Bolsa de valores: cómo funciona, en 3D',
     description: 'Compra, vende y mueve el precio en un corro en 3D. La historia de la bolsa, cómo funciona, qué separa a un ETF de un fondo y quiénes la construyeron.',
   },
   ui: {

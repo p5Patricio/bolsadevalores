@@ -3,7 +3,7 @@ import type { Copy } from './es';
 export const en: Copy = {
   lang: 'en',
   meta: {
-    title: 'The pit: how the stock market works, in 3D',
+    title: 'Stock market: how it works, in 3D',
     description: 'Buy, sell and move the price in a 3D trading pit. The history of the stock market, how it works, what separates an ETF from a mutual fund, and who built it.',
   },
   ui: {

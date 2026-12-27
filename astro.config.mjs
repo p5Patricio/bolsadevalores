@@ -4,7 +4,7 @@ import react from '@astrojs/react';
 export default defineConfig({
   // Set SITE_URL at build time to get canonical, hreflang and Open Graph links for the final domain.
   site: process.env.SITE_URL || undefined,
-  // Subfolder the site is served from, such as /el-corro on GitHub Pages.
+  // Subfolder the site is served from, such as /bolsadevalores on GitHub Pages.
   base: process.env.BASE_PATH || '/',
   integrations: [react()],
   devToolbar: { enabled: false },
