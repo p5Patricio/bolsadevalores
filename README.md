@@ -38,11 +38,12 @@ The subdomain reserved for this project is `bolsadevalores.symmetricalcode.com`.
 
 ## Rules worth keeping
 
-- Violet means buying and yellow means selling. Do not use them for anything else.
+- Blue means buying and amber means selling. Do not use them for anything else; quiet details are brass.
+- Controls follow the agency's button: only the top left and bottom right corners are cut (`.press` in `global.css`). One filled button per view, the rest are outlined.
 - A scene only renders while it is on screen and something moves. `step()` returns `false` when it settles.
 - With reduced motion, scenes jump to their result.
 - Company names and prices in the lessons are invented. Historical figures are listed with their source at the end of the page (`src/content/sources.ts`); review them when updating the page, above all "who runs it today" and the exchange ranking.
-- Colours come from `light-dark()` tokens in `global.css`. In 3D, use `paint(PAINT.ink)` for dark objects and the colour `'page'` for labels that lie on the page, so both repaint with the theme.
+- Colours come from `light-dark()` tokens in `global.css`. In 3D, colours and materials (stone, walnut, brass, cloth) come from `paint()` in `materials.ts`; use `paint(PAINT.ink)` for dark objects and the colour `'page'` for labels that lie on the page, so both repaint with the theme.
 - Never hardcode an address: `path()` adds the subfolder.
 
 ## Pictures

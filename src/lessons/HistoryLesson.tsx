@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Copy } from '@/content/es';
+import { Arrow } from '@/ui/Arrow';
 import { Choices } from '@/ui/Choices';
 import { Stage } from '@/ui/Stage';
 
@@ -18,8 +19,8 @@ export default function HistoryLesson({ t, ui }: { t: Copy['history']; ui: Copy[
         <p>{now.text}</p>
       </div>
       <div className="row steps__move">
-        <button type="button" className="press" disabled={event === 0} onClick={() => setEvent(event - 1)}>{ui.back}</button>
-        <button type="button" className="press" disabled={event === t.events.length - 1} onClick={() => setEvent(event + 1)}>{ui.next}</button>
+        <button type="button" className="press press--line" disabled={event === 0} onClick={() => setEvent(event - 1)}>{ui.back}</button>
+        <button type="button" className="press" disabled={event === t.events.length - 1} onClick={() => setEvent(event + 1)}>{ui.next}<Arrow /></button>
       </div>
     </div>
   );

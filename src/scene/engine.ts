@@ -73,9 +73,14 @@ export abstract class SceneModel<S> {
   /** Moves everything one step and says whether something is still moving. */
   abstract step(dt: number): boolean;
   abstract frame(aspect: number): Frame;
+  /** Builds one thing the scene will need later. Called while the browser is idle; returns false when all is ready. */
+  prepare?(): boolean;
   /** Pointer over the canvas, -1 to 1, or null when it leaves. Returns true if the scene reacts. */
   hover?(ray: THREE.Raycaster | null): boolean;
 }
+
+/** Safari has no `requestIdleCallback`. */
+const whenIdle = (work: () => void) => { if ('requestIdleCallback' in window) requestIdleCallback(work, { timeout: 3000 }); else setTimeout(work, 300); };
 
 const MAX_PIXELS = 2_600_000;
 
@@ -84,6 +89,8 @@ export class Stage<S> {
   private readonly context: CanvasRenderingContext2D;
   private readonly cleanups: (() => void)[] = [];
   private visible = false;
+  private preparing = false;
+  private gone = false;
   private turn = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
   private cam: { center: THREE.Vector3; size: THREE.Vector3; direction: THREE.Vector3 } | null = null;
   private slow = 0;
@@ -94,14 +101,16 @@ export class Stage<S> {
     getRenderer();
     this.context = canvas.getContext('2d')!;
     model.scene.environment = environment;
-    model.scene.environmentIntensity = 0.5;
+    retheme(model.scene);
     stages.add(this as Stage<unknown>);
 
     const resize = new ResizeObserver(() => this.wake());
     resize.observe(canvas);
     const seen = new IntersectionObserver(([entry]) => {
       this.visible = entry!.isIntersecting;
-      if (this.visible) this.wake();
+      if (!this.visible) return;
+      this.wake();
+      if (!this.preparing) { this.preparing = true; whenIdle(this.prepare); }
     }, { rootMargin: '20% 0px' });
     seen.observe(canvas);
     this.cleanups.push(() => resize.disconnect(), () => seen.disconnect());
@@ -112,6 +121,12 @@ export class Stage<S> {
     this.model.set(state, this.calm.matches);
     this.wake();
   }
+
+  /** One piece per idle moment, with its shaders compiled, so choosing it later does not drop frames. */
+  private readonly prepare = () => {
+    if (this.gone || !this.model.prepare?.()) return;
+    getRenderer().compileAsync(this.model.scene, this.camera).then(() => whenIdle(this.prepare));
+  };
 
   wake() {
     if (!this.visible) return;
@@ -137,6 +152,7 @@ export class Stage<S> {
   }
 
   dispose() {
+    this.gone = true;
     this.cleanups.forEach((fn) => fn());
     awake.delete(this as Stage<unknown>);
     stages.delete(this as Stage<unknown>);

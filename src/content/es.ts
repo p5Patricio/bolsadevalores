@@ -16,6 +16,7 @@ export const es = {
     title: 'El corro',
     lead: 'Así se llamaba el círculo donde se compraba y vendía a gritos en la bolsa. En este, cada escalón es un precio: abajo esperan quienes quieren comprar y arriba quienes quieren vender.',
     buy: 'Comprar una', sell: 'Vender una', reset: 'Empezar de nuevo',
+    quote: { last: 'Último trato', bid: 'Mejor compra', ask: 'Mejor venta' },
     start: 'Nadie está de acuerdo todavía. Compra o vende para cerrar el primer trato.',
     bought: 'Compraste a {price}, lo más barato que alguien aceptaba.',
     sold: 'Vendiste a {price}, lo más alto que alguien pagaba.',
@@ -85,7 +86,7 @@ export const es = {
     limit: 'Lo máximo que pagas', send: 'Enviar orden de compra', wait: 'Esperas en {price}. Tu orden se ejecuta si alguien acepta venderte a ese precio.',
     trade: 'Trato hecho a {price}. Aceptabas pagar hasta {limit}, pero había alguien más barato.', tradeExact: 'Trato hecho a {price}, justo tu límite.',
     limitHint: 'Una orden límite dice «ni un centavo más». Una orden de mercado dice «al precio que haya».',
-    spread: 'Mejor compra {bid}. Mejor venta {ask}. La diferencia se llama spread.',
+    spread: 'La diferencia entre la mejor compra y la mejor venta se llama spread.',
     newsTitle: 'Suelta una noticia',
     news: [
       { id: 'good', name: 'Ganó más de lo esperado', text: 'Los compradores suben de escalón y los vendedores piden más. El precio se acomoda en 102.' },
@@ -99,7 +100,7 @@ export const es = {
     title: 'Un índice resume a muchas empresas en un número',
     intro: 'Cuando oyes que «la bolsa subió», casi siempre hablan de un índice. Pero no todas las empresas pesan igual, y quién pesa más depende de la receta.',
     try: 'Toca una empresa para que suba 20%',
-    hint: 'El ancho de cada torre es cuántas acciones tiene. El alto es lo que cuesta cada una.',
+    hint: 'El ancho de cada edificio es cuántas acciones tiene. El alto es lo que cuesta cada una.',
     companies: ['Nube', 'Molino', 'Tren', 'Farmacia', 'Café'],
     method: 'La receta',
     methods: [

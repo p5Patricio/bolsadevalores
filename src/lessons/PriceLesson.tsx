@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Copy } from '@/content/es';
 import { fill } from '@/content/fill';
 import { bestAsk, bestBid, newsFrames, openingBook, priceAt, submit, type Book, type News } from '@/domain/book';
+import { filled } from '@/ui/filled';
 import { Choices } from '@/ui/Choices';
+import { Quote } from '@/ui/Quote';
 import { Stage } from '@/ui/Stage';
 
 const load = () => import('@/scene/scenes/PitScene');
 
-export default function PriceLesson({ t, ui }: { t: Copy['price']; ui: Copy['ui'] }) {
+export default function PriceLesson({ t, ui, quote }: { t: Copy['price']; ui: Copy['ui']; quote: Copy['hero']['quote'] }) {
   const [book, setBook] = useState<Book>(openingBook);
   const [limit, setLimit] = useState(4);
   const [news, setNews] = useState<number | null>(null);
@@ -46,7 +48,10 @@ export default function PriceLesson({ t, ui }: { t: Copy['price']; ui: Copy['ui'
 
   return (
     <div className="lesson lesson--price">
-      <Stage load={load} state={state} failed={ui.failed} label={fill(t.label, prices)} />
+      <div className="lesson__view">
+        <Quote book={book} t={quote} />
+        <Stage load={load} state={state} failed={ui.failed} label={fill(t.label, prices)} />
+      </div>
       <div className="panel">
         <h3 className="panel__title">{t.newsTitle}</h3>
         <Choices className="stack" legend={t.newsTitle} hideLegend replay chosen={news} onChoose={release} items={t.news.map((n, value) => ({ value, name: n.name }))} />
@@ -55,10 +60,10 @@ export default function PriceLesson({ t, ui }: { t: Copy['price']; ui: Copy['ui'
       <div className="panel">
         <h3 className="panel__title">{t.limitTitle}</h3>
         <label htmlFor="limit">{t.limit}: <strong>{priceAt(limit)}</strong></label>
-        <input id="limit" type="range" min={0} max={8} value={limit} aria-valuetext={String(priceAt(limit))} onChange={(e) => setLimit(+e.target.value)} />
+        <input id="limit" type="range" min={0} max={8} value={limit} style={filled(limit / 8)} aria-valuetext={String(priceAt(limit))} onChange={(e) => setLimit(+e.target.value)} />
         <button type="button" className="press press--buy" onClick={send}>{t.send}</button>
         <p className="said" role="status">{said}</p>
-        <p className="small">{fill(t.spread, prices)}</p>
+        <p className="small">{t.spread}</p>
       </div>
     </div>
   );

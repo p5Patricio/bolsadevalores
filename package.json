@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.11",
-    "@fontsource-variable/big-shoulders": "^5.2.0",
     "@fontsource-variable/schibsted-grotesk": "^5.2.0",
     "astro": "^7.5.3",
     "react": "^19.3.1",

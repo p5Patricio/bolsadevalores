@@ -1,6 +1,6 @@
 ---
 import '@/styles/global.css';
-import displayFont from '@fontsource-variable/big-shoulders/files/big-shoulders-latin-wght-normal.woff2?url';
+import textFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 import type { Copy } from '@/content/es';
 import { path } from '@/ui/path';
 import { KEY } from '@/ui/theme';
@@ -24,13 +24,13 @@ const here = t.lang === 'es' ? '/' : '/en/';
     </script>
     <title>{t.meta.title}</title>
     <meta name="description" content={t.meta.description} />
-    <meta name="theme-color" content="#ffae9b" />
+    <meta name="theme-color" content="#f3f5f2" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={t.meta.title} />
     <meta property="og:description" content={t.meta.description} />
     <meta property="og:locale" content={t.lang === 'es' ? 'es_MX' : 'en_US'} />
     <link rel="icon" type="image/svg+xml" href={path('favicon.svg')} />
-    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
     {Astro.site && (
       <Fragment>
         <link rel="canonical" href={absolute(here)} />

@@ -1,65 +1,75 @@
 import * as THREE from 'three';
-import { isDark } from '@/ui/theme';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { inkNow, isNight, paint, PAINT, pageInk, shadowNow, type Kind } from './materials';
 
-/** Violet buys, yellow sells. Everything else stays out of those two colours. */
-export const PAINT = {
-  buy: '#5b21e6', sell: '#ffcf0d', ink: '#2c0f33', paper: '#fff0e8', step: '#ff9c86', stepLight: '#ffc7b6',
-  plum: '#7d3c6b', teal: '#0c8a86', brick: '#d8432b', pink: '#ff6f9f', wood: '#8c4a3b', white: '#ffffff',
-} as const;
-export const COMPANY_PAINT = [PAINT.teal, PAINT.brick, PAINT.paper, PAINT.plum, PAINT.pink];
+export { COMPANY_PAINT, inkNow, isNight, paint, PAINT, retheme, setNight } from './materials';
+export { Crowd, type Hat, type Person, type Pose } from './people';
 
-/** At night the page is almost ink, so ink objects turn lighter and page labels turn to paper. */
-const NIGHT_INK = '#744b86';
-let night = typeof document !== 'undefined' && isDark();
-export const inkNow = () => (night ? NIGHT_INK : PAINT.ink);
-export const setNight = (dark: boolean) => { night = dark; };
-
-/** Repaints what depends on the theme inside one scene. */
-export function retheme(scene: THREE.Scene) {
-  scene.traverse((o) => {
-    (o.userData.retheme as (() => void) | undefined)?.();
-    if (!(o instanceof THREE.Mesh)) return;
-    for (const m of [o.material].flat() as THREE.Material[]) {
-      if (m.userData.ink) (m as THREE.MeshStandardMaterial).color.set(inkNow());
-      if (m.userData.shadow) m.opacity = shadowNow();
-    }
-  });
-}
-const shadowNow = () => (night ? 0.5 : 0.2);
-
-export function paint(color: string, roughness = 0.62, metalness = 0) {
-  const ink = color === PAINT.ink;
-  const m = new THREE.MeshStandardMaterial({ color: ink ? inkNow() : color, roughness, metalness });
-  m.userData.ink = ink;
-  return m;
-}
-
-export function mesh(geometry: THREE.BufferGeometry, color: string | THREE.Material, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(geometry, typeof color === 'string' ? paint(color) : color);
+export function mesh(geometry: THREE.BufferGeometry, color: string | THREE.Material, x = 0, y = 0, z = 0, kind?: Kind) {
+  const m = new THREE.Mesh(geometry, typeof color === 'string' ? paint(color, kind) : color);
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
   return m;
 }
-export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
-export const tube = (top: number, bottom: number, h: number, sides = 40) => new THREE.CylinderGeometry(top, bottom, h, sides);
+export const group = (...parts: THREE.Object3D[]) => { const g = new THREE.Group(); if (parts.length) g.add(...parts); return g; };
 
+/** Real edges are never sharp: a fine bevel catches the light. */
+export const box = (w: number, h: number, d: number, bevel = 0.022) => {
+  const r = Math.min(bevel, Math.min(w, h, d) * 0.24);
+  return r < 0.004 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, r);
+};
+/** A turned piece. Points go from the bottom up; each corner is doubled so edges stay crisp. */
+export function turned(points: [radius: number, y: number][], sides = 40) {
+  const out: THREE.Vector2[] = [];
+  points.forEach(([r, y], i) => {
+    const p = new THREE.Vector2(r, y), before = points[i - 1], after = points[i + 1];
+    const near = (q: [number, number]) => { const d = new THREE.Vector2(q[0] - r, q[1] - y), l = d.length() || 1; return p.clone().addScaledVector(d, Math.min(0.012, l * 0.3) / l); };
+    if (before) out.push(near(before));
+    out.push(p);
+    if (after) out.push(near(after));
+  });
+  return new THREE.LatheGeometry(out, sides);
+}
+export const tube = (top: number, bottom: number, h: number, sides = 40) => {
+  const b = Math.min(0.02, h * 0.2, Math.min(top, bottom) * 0.25);
+  return turned([[0, -h / 2], [bottom - b, -h / 2], [bottom, -h / 2 + b], [top, h / 2 - b], [top - b, h / 2], [0, h / 2]], sides);
+};
+/** Repeats one shape at many places as a single object. Each place is x, y, z and a turn around the vertical. */
+export function many(geometry: THREE.BufferGeometry, places: [x: number, y: number, z: number, turn?: number, tilt?: number][]) {
+  return mergeGeometries(places.map(([x, y, z, turn = 0, tilt = 0]) => geometry.clone().rotateX(tilt).rotateY(turn).translate(x, y, z)))!;
+}
+export const join = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts)!;
+/** A bar between two points. */
+export function rod(from: THREE.Vector3Like, to: THREE.Vector3Like, radius: number, sides = 8) {
+  const a = new THREE.Vector3().copy(from), d = new THREE.Vector3().copy(to).sub(a), l = d.length();
+  return new THREE.CylinderGeometry(radius, radius, l, sides).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z);
+}
+
+export const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif';
 export const fontsReady = () => Promise.all([
-  document.fonts.load('900 80px "Big Shoulders Variable"', '0123 Añ'),
+  document.fonts.load(`700 80px ${FONT}`, '0123 Añ'),
 ]).catch(() => undefined);
 
-/** Sun, sky and a floor that only shows shadows. */
+/** Studio light: a warm key, a cool rim from behind, and a floor that only shows shadows. */
 export function light(scene: THREE.Scene, reach: number, floor: number | null = 0) {
-  const sun = new THREE.DirectionalLight('#fff4e6', 2.5);
-  sun.position.set(-reach * 0.7, reach * 1.6, reach * 0.8);
+  const sun = new THREE.DirectionalLight('#fff1de');
+  sun.position.set(-reach * 0.75, reach * 1.5, reach * 0.9);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: reach * 5 });
   sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
-  scene.add(sun, new THREE.HemisphereLight('#ffffff', '#ff9c86', 0.9));
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 3;
+  const rim = new THREE.DirectionalLight('#cfe0ff');
+  rim.position.set(reach, reach * 0.8, -reach);
+  const sky = new THREE.HemisphereLight('#ffffff', '#a9a08f');
+  const set = () => { sun.intensity = isNight() ? 1.75 : 2.05; rim.intensity = isNight() ? 0.9 : 0.5; sky.intensity = isNight() ? 0.2 : 0.3; };
+  set();
+  scene.userData.retheme = set;
+  scene.add(sun, rim, sky);
   if (floor !== null) {
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(reach * 8, reach * 8), new THREE.ShadowMaterial({ color: '#1d0823', opacity: shadowNow() }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(reach * 8, reach * 8), new THREE.ShadowMaterial({ color: '#050b0a', opacity: shadowNow() }));
     ground.material.userData.shadow = true;
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = floor;
@@ -71,7 +81,7 @@ export function light(scene: THREE.Scene, reach: number, floor: number | null = 
 export interface Sign { object: THREE.Mesh; write(text: string): void }
 
 /** Text painted on a flat plate. Use the colour 'page' when it stands on the page itself and not on an object. */
-export function sign(text: string, width: number, height: number, color: string = PAINT.ink, back?: string): Sign {
+export function sign(text: string, width: number, height: number, color: string = '#1d2927', back?: string): Sign {
   const canvas = document.createElement('canvas');
   canvas.height = 160;
   canvas.width = Math.round((160 * width) / height);
@@ -84,19 +94,19 @@ export function sign(text: string, width: number, height: number, color: string 
     if (next === shown && !again) return;
     shown = next;
     pen.clearRect(0, 0, canvas.width, canvas.height);
-    if (back) { pen.fillStyle = back === PAINT.ink ? inkNow() : back; pen.fillRect(0, 0, canvas.width, canvas.height); }
-    pen.fillStyle = color === 'page' ? (night ? PAINT.paper : PAINT.ink) : color;
+    if (back) { pen.fillStyle = back; pen.fillRect(0, 0, canvas.width, canvas.height); }
+    pen.fillStyle = color === 'page' ? pageInk() : color === PAINT.ink ? inkNow() : color;
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
-    let size = 140;
-    do pen.font = `850 ${size}px "Big Shoulders Variable", Impact, sans-serif`;
-    while (pen.measureText(next).width > canvas.width * 0.92 && (size -= 6) > 30);
+    let size = 118;
+    do pen.font = `650 ${size}px ${FONT}`;
+    while (pen.measureText(next).width > canvas.width * 0.92 && (size -= 4) > 30);
     pen.fillText(next, canvas.width / 2, canvas.height / 2 + size * 0.05);
     texture.needsUpdate = true;
   };
   write(text);
   const object = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, transparent: !back, toneMapped: false }));
-  if (color === 'page' || back === PAINT.ink) object.userData.retheme = () => write(shown ?? '', true);
+  if (color === 'page') object.userData.retheme = () => write(shown ?? '', true);
   return { object, write };
 }
 
@@ -105,6 +115,20 @@ export const flat = (s: Sign, x: number, y: number, z: number) => {
   s.object.position.set(x, y, z);
   return s.object;
 };
+
+/** A picture drawn once with a 2D pen: certificates, screens, clock faces. */
+export function drawn(width: number, height: number, draw: (pen: CanvasRenderingContext2D, w: number, h: number) => void, glow = 0) {
+  const canvas = document.createElement('canvas');
+  const k = 512 / Math.max(width, height);
+  canvas.width = Math.round(width * k);
+  canvas.height = Math.round(height * k);
+  draw(canvas.getContext('2d')!, canvas.width, canvas.height);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const m = new THREE.MeshStandardMaterial(glow ? { color: '#000000', emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow, roughness: 0.25 } : { map, roughness: 0.85 });
+  return new THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>(new THREE.PlaneGeometry(width, height), m);
+}
 
 /** Distance from the centre to the side of an octagon whose flat faces sit at `apothem`. */
 export function octagonRadius(angle: number, apothem: number) {
@@ -125,113 +149,55 @@ export function octagon(outer: number, height: number, inner = 0) {
   const shape = new THREE.Shape();
   ring(outer, shape);
   if (inner) { const hole = new THREE.Path(); ring(inner, hole); shape.holes.push(hole); }
-  const bevel = Math.min(0.035, height / 4);
-  const g = new THREE.ExtrudeGeometry(shape, { depth: height - bevel, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, steps: 1 });
-  g.rotateX(-Math.PI / 2);
+  const bevel = Math.min(0.022, height / 4);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: height - bevel * 2, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, steps: 1 });
+  g.rotateX(-Math.PI / 2).translate(0, bevel, 0);
   return g;
 }
 
-/* ---------- People ---------- */
-
-export type Pose = 'buy' | 'sell' | 'calm';
-const SKIN = ['#f3c6a0', '#c98a5e', '#8a5636', '#e8b08a', '#5c3826'];
-
-const tint = (g: THREE.BufferGeometry, color: string) => {
-  const c = new THREE.Color(color), n = g.attributes.position!.count;
-  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3));
-  return g;
-};
-/** A capsule that runs from one point to another. */
-function limb(from: [number, number, number], to: [number, number, number], radius: number) {
-  const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), d = b.clone().sub(a);
-  const g = new THREE.CapsuleGeometry(radius, d.length(), 4, 8);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
-  g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-  return g;
+/** Eight-sided tiers of walnut with stone treads and a brass line on every edge. Returns one tread paint per tier. */
+export function tiers(count: number, core: number, width: number, rise: number, lip = 0.05) {
+  const g = new THREE.Group(), treads: THREE.MeshStandardMaterial[] = [];
+  const thick = Math.min(0.07, rise * 0.3);
+  for (let i = 0; i < count; i++) {
+    const inner = core + i * width, top = (i + 1) * rise, last = i === count - 1;
+    const tread = paint(i % 2 ? PAINT.stone : PAINT.paper, 'stone');
+    treads.push(tread);
+    g.add(mesh(octagon(inner + width + 0.02, top - thick, inner), PAINT.walnut));
+    g.add(mesh(octagon(inner + width + (last ? lip : 0.01), thick, inner - lip), tread, 0, top - thick, 0));
+    g.add(mesh(octagon(inner - lip + 0.045, 0.012, inner - lip + 0.02), PAINT.brass, 0, top - 0.004, 0));
+  }
+  return { group: g, treads };
 }
 
-/** Traders call with their hands: palm towards the face to buy, palm out to sell. */
-function figure(pose: Pose) {
-  const cloth = [
-    tint(limb([-0.05, 0.03, 0], [-0.05, 0.24, 0], 0.038), '#33203a'),
-    tint(limb([0.05, 0.03, 0], [0.05, 0.24, 0], 0.038), '#33203a'),
-    tint(tube(0.085, 0.145, 0.27, 14).translate(0, 0.36, 0), '#ffffff'),
-    tint(new THREE.SphereGeometry(0.085, 14, 8).translate(0, 0.492, 0), '#ffffff'),
-  ];
-  const skin = [
-    tint(new THREE.SphereGeometry(0.088, 16, 12).translate(0, 0.63, 0), '#ffffff'),
-    tint(new THREE.SphereGeometry(0.095, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.48).rotateX(-0.5).translate(0, 0.64, -0.008), '#3a2620'),
-  ];
-  const palm = (x: number, y: number, z: number, tilt = 0) => skin.push(tint(new THREE.SphereGeometry(1, 10, 8).scale(0.036, 0.05, 0.02).rotateX(tilt).translate(x, y, z), '#ffffff'));
-  const arm = (...points: [number, number, number][]) => points.slice(1).forEach((p, i) => cloth.push(tint(limb(points[i]!, p, 0.031), '#ffffff')));
-  if (pose === 'buy') {
-    arm([0.1, 0.48, 0], [0.19, 0.58, 0.05], [0.16, 0.76, 0.03]);
-    palm(0.155, 0.85, 0.02, -0.15);
-    arm([-0.1, 0.48, 0], [-0.17, 0.34, 0.03]);
-    palm(-0.18, 0.28, 0.035);
-  } else if (pose === 'sell') {
-    for (const s of [-1, 1]) {
-      arm([s * 0.1, 0.48, 0], [s * 0.14, 0.45, 0.12], [s * 0.12, 0.53, 0.23]);
-      palm(s * 0.12, 0.61, 0.25, 0.15);
-    }
-  } else {
-    for (const s of [-1, 1]) {
-      arm([s * 0.1, 0.48, 0], [s * 0.165, 0.32, 0.02]);
-      palm(s * 0.17, 0.26, 0.025);
-    }
+/** Brass rail with turned posts along an octagon. `open` leaves out the sides you name. */
+export function rail(apothem: number, base: number, height: number, open: number[] = []) {
+  const posts: [number, number, number][] = [], bars: THREE.BufferGeometry[] = [];
+  const corner = (i: number) => { const a = Math.PI / 8 + (i * Math.PI) / 4, r = apothem / Math.cos(Math.PI / 8); return new THREE.Vector3(Math.sin(a) * r, 0, Math.cos(a) * r); };
+  for (let side = 0; side < 8; side++) {
+    if (open.includes(side)) continue;
+    const a = corner(side - 1), b = corner(side);
+    for (let n = 0; n <= 4; n++) { const p = a.clone().lerp(b, n / 4); posts.push([p.x, base, p.z]); }
+    for (const [h, r] of [[1, 0.026], [0.55, 0.013]] as const) bars.push(rod({ x: a.x, y: base + height * h, z: a.z }, { x: b.x, y: base + height * h, z: b.z }, r));
   }
-  return { cloth: mergeGeometries(cloth)!, skin: mergeGeometries(skin)! };
+  const post = turned([[0, 0], [0.045, 0], [0.045, 0.03], [0.018, 0.05], [0.018, height - 0.03], [0.034, height], [0.034, height + 0.03], [0, height + 0.06]], 10);
+  return group(mesh(many(post, posts), PAINT.brass), mesh(mergeGeometries(bars)!, PAINT.brass));
 }
 
-export interface Person { x: number; y: number; z: number; face: number; scale: number; pose: Pose; color?: string; skin?: string }
-
-/** Many people drawn in six calls. Call `put` for each one, then `done`. */
-export class Crowd {
-  private readonly bodies = {} as Record<Pose, { cloth: THREE.InstancedMesh; skin: THREE.InstancedMesh; used: number }>;
-  private readonly spot = new THREE.Object3D();
-  private readonly shade = new THREE.Color();
-
-  constructor(parent: THREE.Object3D, capacity: number) {
-    const material = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
-    for (const pose of ['buy', 'sell', 'calm'] as const) {
-      const g = figure(pose);
-      const make = (geometry: THREE.BufferGeometry) => {
-        const m = new THREE.InstancedMesh(geometry, material(), capacity);
-        m.castShadow = m.receiveShadow = true;
-        m.frustumCulled = false;
-        m.count = 0;
-        m.setColorAt(0, this.shade.set('#ffffff'));
-        parent.add(m);
-        return m;
-      };
-      this.bodies[pose] = { cloth: make(g.cloth), skin: make(g.skin), used: 0 };
-    }
+/** Pilasters and mouldings that dress the outside of an eight-sided wall. */
+export function panelling(apothem: number, height: number, perSide = 4) {
+  const places: [number, number, number, number][] = [];
+  const side = 2 * apothem * Math.tan(Math.PI / 8);
+  for (let s = 0; s < 8; s++) for (let n = 0; n < perSide; n++) {
+    const a = (s * Math.PI) / 4, along = ((n + 0.5) / perSide - 0.5) * side;
+    places.push([Math.sin(a) * apothem + Math.cos(a) * along, height / 2, Math.cos(a) * apothem - Math.sin(a) * along, a]);
   }
-
-  /** `who` keeps the same face for the same person. */
-  put(p: Person, who: number) {
-    if (p.scale < 0.01) return;
-    const body = this.bodies[p.pose], i = body.used++;
-    this.spot.position.set(p.x, p.y, p.z);
-    this.spot.rotation.y = p.face;
-    this.spot.scale.setScalar(p.scale);
-    this.spot.updateMatrix();
-    body.cloth.setMatrixAt(i, this.spot.matrix);
-    body.skin.setMatrixAt(i, this.spot.matrix);
-    body.cloth.setColorAt(i, this.shade.set(p.color === PAINT.ink ? inkNow() : p.color ?? (p.pose === 'buy' ? PAINT.buy : p.pose === 'sell' ? PAINT.sell : PAINT.paper)));
-    body.skin.setColorAt(i, this.shade.set(p.skin ?? SKIN[(who * 7) % SKIN.length]!));
-  }
-
-  done() {
-    for (const body of Object.values(this.bodies)) {
-      for (const m of [body.cloth, body.skin]) {
-        m.count = body.used;
-        m.instanceMatrix.needsUpdate = true;
-        m.instanceColor!.needsUpdate = true;
-      }
-      body.used = 0;
-    }
-  }
+  const wide = side / perSide;
+  return group(
+    mesh(many(box(wide * 0.76, height * 0.6, 0.05, 0.02), places), PAINT.oak),
+    mesh(octagon(apothem + 0.07, Math.min(0.16, height * 0.12), apothem - 0.05), PAINT.ink),
+    mesh(octagon(apothem + 0.045, 0.03, apothem - 0.05), PAINT.brass, 0, height * 0.88, 0),
+  );
 }
 
 /** Repeatable scatter, so nothing jumps between visits. */

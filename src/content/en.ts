@@ -17,6 +17,7 @@ export const en: Copy = {
     title: 'The pit',
     lead: 'That was the name of the ring where traders bought and sold by shouting. In this one, every step is a price: people who want to buy wait at the bottom, people who want to sell wait at the top.',
     buy: 'Buy one', sell: 'Sell one', reset: 'Start over',
+    quote: { last: 'Last deal', bid: 'Best bid', ask: 'Best offer' },
     start: 'Nobody agrees yet. Buy or sell to close the first deal.',
     bought: 'You bought at {price}, the lowest price anyone would take.',
     sold: 'You sold at {price}, the highest price anyone would pay.',
@@ -86,7 +87,7 @@ export const en: Copy = {
     limit: 'The most you will pay', send: 'Send buy order', wait: 'You are waiting at {price}. Your order goes through if someone agrees to sell to you at that price.',
     trade: 'Deal done at {price}. You would have paid up to {limit}, but someone was cheaper.', tradeExact: 'Deal done at {price}, exactly your limit.',
     limitHint: 'A limit order says “not a cent more”. A market order says “at whatever price there is”.',
-    spread: 'Best buyer {bid}. Best seller {ask}. The gap is called the spread.',
+    spread: 'The gap between the best bid and the best offer is called the spread.',
     newsTitle: 'Drop a piece of news',
     news: [
       { id: 'good', name: 'Profits beat expectations', text: 'Buyers climb the steps and sellers ask for more. The price settles at 102.' },
@@ -100,7 +101,7 @@ export const en: Copy = {
     title: 'An index sums up many companies in one number',
     intro: 'When you hear that “the market went up”, it is almost always about an index. But companies do not all weigh the same, and who weighs most depends on the recipe.',
     try: 'Tap a company to raise it 20%',
-    hint: 'The width of each tower is how many shares it has. The height is what each one costs.',
+    hint: 'The width of each building is how many shares it has. The height is what each one costs.',
     companies: ['Cloud', 'Mill', 'Railway', 'Pharmacy', 'Café'],
     method: 'The recipe',
     methods: [

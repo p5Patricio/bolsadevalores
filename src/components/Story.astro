@@ -67,7 +67,7 @@ const near = { rootMargin: '600px' };
 
   <section class="chapter" id="price" aria-labelledby="price-title">
     <div class="head"><h2 id="price-title">{t.price.title}</h2><p class="intro">{t.price.intro}</p></div>
-    <PriceLesson client:visible={near} t={t.price} ui={t.ui} />
+    <PriceLesson client:visible={near} t={t.price} ui={t.ui} quote={t.hero.quote} />
   </section>
 
   <section class="chapter" id="index" aria-labelledby="index-title">

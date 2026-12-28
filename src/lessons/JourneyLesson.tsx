@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Copy } from '@/content/es';
 import { fill } from '@/content/fill';
+import { Arrow } from '@/ui/Arrow';
 import { Choices } from '@/ui/Choices';
 import { Stage } from '@/ui/Stage';
 
@@ -25,9 +26,9 @@ export default function JourneyLesson({ t, ui }: { t: Copy['journey']; ui: Copy[
           <p>{fails ? t.failOn : now.text}</p>
         </div>
         <div className="row steps__move">
-          <button type="button" className="press" disabled={step === 0} onClick={() => go(step - 1)}>{ui.back}</button>
+          <button type="button" className="press press--line" disabled={step === 0} onClick={() => go(step - 1)}>{ui.back}</button>
           {step < t.steps.length - 1
-            ? <button type="button" className="press" onClick={() => go(step + 1)}>{ui.next}</button>
+            ? <button type="button" className="press" onClick={() => go(step + 1)}>{ui.next}<Arrow /></button>
             : <button type="button" className="press" onClick={() => setFails(!fails)}>{fails ? t.failOff : t.fail}</button>}
         </div>
       </div>

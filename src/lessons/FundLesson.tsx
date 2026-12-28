@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Copy } from '@/content/es';
 import { fill, number } from '@/content/fill';
 import { clock, CLOSE, fundPrice, valueAt } from '@/domain/day';
+import { filled } from '@/ui/filled';
 import { Stage } from '@/ui/Stage';
 
 const load = () => import('@/scene/scenes/FundScene');
@@ -28,7 +29,7 @@ export default function FundLesson({ t, ui, lang }: { t: Copy['funds']; ui: Copy
       <div className="day">
         <label htmlFor="day">{t.time}: <strong className="day__clock">{clock(minute)}</strong></label>
         {/* Going back to before the order undoes it. */}
-        <input id="day" type="range" min={0} max={CLOSE} step={5} value={minute} aria-valuetext={clock(minute)} onChange={(e) => { const m = +e.target.value; setMinute(m); if (order && m < order.at) setOrder(null); }} />
+        <input id="day" type="range" min={0} max={CLOSE} step={5} value={minute} style={filled(minute / CLOSE)} aria-valuetext={clock(minute)} onChange={(e) => { const m = +e.target.value; setMinute(m); if (order && m < order.at) setOrder(null); }} />
         <div className="row">
           {order
             ? <button type="button" className="press" onClick={() => { setMinute(order.at < 200 ? 270 : 120); setOrder(null); }}>{t.buyAgain}</button>

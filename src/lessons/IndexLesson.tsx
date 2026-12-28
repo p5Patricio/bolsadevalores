@@ -30,14 +30,14 @@ export default function IndexLesson({ t, ui, lang }: { t: Copy['index']; ui: Cop
           {t.companies.map((name, i) => (
             <li key={name}>
               <button type="button" aria-pressed={moves[i] !== 1} onClick={() => toggle(i)} data-company={i}>
-                <span>{name}{moves[i] !== 1 && ' +20%'}</span>
+                <span className="companies__name">{name}{moves[i] !== 1 && <em>+20%</em>}</span>
                 <span className="weight" style={{ '--w': w[i] } as CSSProperties}>{Math.round(w[i]! * 100)}%</span>
               </button>
             </li>
           ))}
         </ul>
         <p className="reading" role="status">{t.level}: <strong>{level}</strong></p>
-        <button type="button" className="quiet" disabled={moves.every((m) => m === 1)} onClick={() => setMoves(START)}>{t.reset}</button>
+        <button type="button" className="press press--line press--small" disabled={moves.every((m) => m === 1)} onClick={() => setMoves(START)}>{t.reset}</button>
         <p className="small">{t.same}</p>
       </div>
     </div>

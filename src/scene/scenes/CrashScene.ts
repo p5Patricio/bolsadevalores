@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CRASHES, valley } from '@/domain/crashes';
 import { SceneModel, type Frame } from '../engine';
-import { Crowd, light, mesh, paint, PAINT, sign, type Sign } from '../parts';
+import { Crowd, group, join, light, many, mesh, noise, paint, PAINT, sign, tube, type Sign } from '../parts';
 
 export interface CrashState { chosen: number; ticks: string[] }
 const YEAR = 0.5, DEPTH = 4.6, LIP = 1.6, END = 35, THICK = 2.2, FLOOR = -5.4;
@@ -25,28 +25,47 @@ export default class CrashScene extends SceneModel<CrashState> {
       shape.lineTo(END * YEAR + 0.6, FLOOR);
       shape.lineTo(-LIP, FLOOR);
       const g = new THREE.ExtrudeGeometry(shape, { depth: THICK, bevelEnabled: false });
-      const group = new THREE.Group();
-      group.add(mesh(g, [paint(PAINT.brick, 0.85), paint(PAINT.step, 0.85)] as unknown as THREE.Material));
-      group.visible = false;
-      this.scene.add(group);
-      return { group, path };
+      const cliff = group(mesh(g, [paint('#a05a41', 'strata'), paint('#b98a68', 'strata')] as unknown as THREE.Material));
+      // A flagstone path follows the ground, and a flag marks the old high and the day it came back.
+      const stones: THREE.BufferGeometry[] = [], scree: [number, number, number, number][] = [];
+      for (let n = 1; n < path.length; n++) {
+        const [x0, y0] = path[n - 1]!, [x1, y1] = path[n]!, long = Math.hypot(x1 - x0, y1 - y0), count = Math.max(1, Math.floor(long / 0.3));
+        for (let i = 0; i < count; i++) {
+          const f = (i + 0.5) / count, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
+          stones.push(new THREE.BoxGeometry(0.25, 0.035, 0.5 + noise(i + n * 9) * 0.12).rotateZ(Math.atan2(y1 - y0, x1 - x0)).translate(x, y + 0.012, THICK - 0.75 + (noise(i * 3) - 0.5) * 0.06));
+          if (noise(i * 7 + n) > 0.45) scree.push([x, y, noise(i + 31) > 0.5 ? 0.3 + noise(i) * 0.8 : THICK - 0.22, noise(i) * 6]);
+        }
+      }
+      cliff.add(mesh(join(stones), PAINT.stone));
+      if (scree.length) cliff.add(mesh(many(new THREE.DodecahedronGeometry(0.07, 0).scale(1.3, 0.8, 1), scree), '#8a5a44', 0, 0, 0, 'stone'));
+      const posts: [number, number, number][] = [[-0.2, 0.42, 0.45], [Math.max(back, 0.35) + 0.12, 0.42, 0.45]];
+      cliff.add(mesh(many(tube(0.022, 0.03, 0.84, 10), posts), PAINT.brass));
+      posts.forEach(([x], i) => {
+        const cloth = new THREE.PlaneGeometry(0.5, 0.27, 14, 1).translate(0.25, 0, 0), at = cloth.attributes.position!;
+        for (let k = 0; k < at.count; k++) at.setZ(k, Math.sin(at.getX(k) * 11) * 0.045);
+        cloth.computeVertexNormals();
+        cliff.add(mesh(cloth, paint(i ? PAINT.teal : PAINT.ink, 'cloth', { side: THREE.DoubleSide }), x, 0.7, 0.45));
+      });
+      cliff.visible = false;
+      this.scene.add(cliff);
+      return { group: cliff, path };
     });
     CRASHES.forEach((c, i) => {
       const { path } = this.blocks[i]!;
       const curve = new THREE.CurvePath<THREE.Vector3>();
       const points = path.slice(1, 4).map(([x, y]) => new THREE.Vector3(x, y, THICK + 0.08));
       points.slice(1).forEach((p, n) => curve.add(new THREE.LineCurve3(points[n]!, p)));
-      const line = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.045, 6), new THREE.MeshBasicMaterial({ color: PAINT.paper, toneMapped: false }));
+      const line = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.045, 6), new THREE.MeshBasicMaterial({ color: '#fff4dc', toneMapped: false }));
       // Each year stands where that fall was finally recovered.
-      const year = sign(c.id, 1.5, 0.62, PAINT.paper).object;
-      year.position.set(Math.max(0.2, path[3]![0]), 1.4, THICK + 0.08);
+      const year = sign(c.id, 1.5, 0.62, '#fff4dc').object;
+      year.position.set(Math.max(0.2, path[3]![0]), 1.75, THICK + 0.08);
       this.lines.push({ line, year });
       this.scene.add(line, year);
     });
     // Years are measured along the front edge.
     for (let y = 0; y <= END; y += 5) {
-      this.scene.add(mesh(new THREE.BoxGeometry(0.05, y % 10 ? 0.22 : 0.4, 0.06), PAINT.ink, y * YEAR, FLOOR + (y % 10 ? 0.11 : 0.2), THICK + 0.03));
-      const s = sign('', 2.7, 0.9, PAINT.ink);
+      this.scene.add(mesh(new THREE.BoxGeometry(0.05, y % 10 ? 0.22 : 0.4, 0.06), '#2b1d17', y * YEAR, FLOOR + (y % 10 ? 0.11 : 0.2), THICK + 0.03));
+      const s = sign('', 2.7, 0.9, '#fff4dc');
       s.object.position.set(y * YEAR, FLOOR + 0.9, THICK + 0.04);
       this.ticks.push(s);
       if (!(y % 10)) this.scene.add(s.object);
@@ -81,7 +100,7 @@ export default class CrashScene extends SceneModel<CrashState> {
       if (x >= x0 && x <= x1) y = y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
     }
     const hop = this.walked < 1 ? Math.abs(Math.sin(x * 9)) * 0.1 : 0;
-    this.crowd.put({ x, y: y + hop, z: THICK - 0.75, face: this.walked < 1 ? 1.2 : 0.2, scale: 1.7, pose: this.walked < 1 ? 'calm' : 'buy', color: PAINT.paper }, 4);
+    this.crowd.put({ x, y: y + hop, z: THICK - 0.75, face: this.walked < 1 ? 1.2 : 0.2, scale: 1.7, pose: this.walked < 1 ? 'calm' : 'buy', color: '#33413f' }, 4);
     this.crowd.done();
     return moving;
   }

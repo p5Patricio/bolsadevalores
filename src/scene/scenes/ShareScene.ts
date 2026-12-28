@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { SceneModel, type Frame } from '../engine';
-import { box, Crowd, light, mesh, octagon, paint, PAINT } from '../parts';
+import { box, Crowd, join, light, mesh, octagon, paint, PAINT } from '../parts';
 import { Springs } from '../springs';
 
 export interface ShareState { pieces: number; mine: number; growth: number }
-const RADIUS = 2.7, HEIGHT = 1.7, MAX = 24;
+const RADIUS = 2.7, HEIGHT = 1.6, FLOORS = 4, MAX = 24;
 
 /** The company is a round building. Every piece has an owner standing on its roof. */
 export default class ShareScene extends SceneModel<ShareState> {
@@ -19,35 +19,56 @@ export default class ShareScene extends SceneModel<ShareState> {
   constructor() {
     super();
     light(this.scene, 6);
-    this.scene.add(mesh(octagon(3.7, 0.18), PAINT.step));
+    this.scene.add(mesh(octagon(3.7, 0.12), PAINT.stoneDark), mesh(octagon(3.45, 0.06), PAINT.stone, 0, 0.12, 0), mesh(octagon(3.3, 0.012, 3.26), PAINT.brass, 0, 0.18, 0));
     this.crowd = new Crowd(this.scene, MAX);
     this.tall.set(0, 1, true);
   }
 
+  /** Every piece is a real slice: windows outside, floors and rooms on the cut. */
   private build(pieces: number) {
     for (const w of this.wedges) {
       this.scene.remove(w.group);
       w.group.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
     }
-    const arc = (Math.PI * 2) / pieces, gap = 0.022;
+    const arc = (Math.PI * 2) / pieces, gap = 0.02, curveSegments = Math.ceil(64 / pieces);
+    const slice = (radius: number, from: number, to: number, depth: number, start = 0) => {
+      const shape = new THREE.Shape();
+      const x = Math.cos((from + to) / 2) * start, y = Math.sin((from + to) / 2) * start;
+      shape.moveTo(x, y);
+      shape.absarc(0, 0, radius, from, to, false);
+      shape.lineTo(x, y);
+      return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments }).rotateX(-Math.PI / 2);
+    };
     this.wedges = Array.from({ length: pieces }, (_, i) => {
-      const from = i * arc + gap, to = (i + 1) * arc - gap;
-      const shape = new THREE.Shape().moveTo(0, 0);
-      shape.absarc(0, 0, RADIUS, from, to, false);
-      shape.lineTo(0, 0);
-      const body = new THREE.ExtrudeGeometry(shape, { depth: HEIGHT, bevelEnabled: false, curveSegments: Math.ceil(64 / pieces) }).rotateX(-Math.PI / 2);
-      const cap = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false, curveSegments: Math.ceil(64 / pieces) }).rotateX(-Math.PI / 2);
-      const wall = paint(PAINT.paper), roof = paint(PAINT.plum);
+      const from = i * arc + gap, to = (i + 1) * arc - gap, middle = (from + to) / 2;
+      const roof = paint(PAINT.plum), wall = paint(PAINT.paper, 'facade');
+      // Three keeps cylinder angles from +z, shapes from +x.
+      const shell = new THREE.CylinderGeometry(RADIUS, RADIUS, HEIGHT, curveSegments, 1, true, Math.PI / 2 + from, to - from);
+      const floors = Array.from({ length: FLOORS + 1 }, (_, n) => slice(RADIUS - 0.01, from, to, 0.045).translate(0, Math.min(HEIGHT - 0.045, (n * HEIGHT) / FLOORS), 0));
+      const inset = Math.min(0.05, arc * 0.12);
+      const ledge = (radius: number, h: number) => new THREE.CylinderGeometry(radius, radius, h, curveSegments, 1, true, Math.PI / 2 + from, to - from);
+      const walls = Array.from({ length: 4 }, (_, n) => ledge(0.6 + n * 0.55, HEIGHT).translate(0, HEIGHT / 2, 0));
+      const partitions = paint(PAINT.oak); partitions.side = THREE.DoubleSide;
+      const parapet = new THREE.Shape();
+      parapet.absarc(0, 0, RADIUS + 0.05, from, to, false);
+      parapet.absarc(0, 0, RADIUS - 0.09, to, from, true);
+      const edge = (h: number) => new THREE.ExtrudeGeometry(parapet, { depth: h, bevelEnabled: false, curveSegments }).rotateX(-Math.PI / 2);
       const group = new THREE.Group();
-      const middle = (from + to) / 2;
-      const windowWide = pieces > 12 ? 0.3 : 0.62;
-      const lid = mesh(cap, roof, 0, HEIGHT, 0);
-      group.add(mesh(body, wall), lid);
-      for (const y of [0.42, 1.12]) {
-        const w = mesh(box(0.06, 0.42, windowWide), PAINT.ink, Math.cos(middle) * RADIUS * (pieces > 12 ? 1 : 0.995), y, -Math.sin(middle) * RADIUS * (pieces > 12 ? 1 : 0.995));
-        w.rotation.y = middle;
-        group.add(w);
-      }
+      group.add(
+        mesh(shell, wall, 0, HEIGHT / 2, 0),
+        mesh(slice(RADIUS - 0.16, from + inset, to - inset, HEIGHT), PAINT.walnut),
+        mesh(join(floors), PAINT.paper), mesh(join(walls), partitions),
+        mesh(edge(0.16), PAINT.stoneDark), mesh(ledge(RADIUS + 0.055, 0.02), PAINT.brass, 0, 0.17, 0),
+        mesh(slice(RADIUS - 0.05, from, to, 0.1), roof, 0, HEIGHT, 0),
+        mesh(edge(0.2), PAINT.paper, 0, HEIGHT, 0),
+        mesh(edge(0.018), PAINT.brass, 0, HEIGHT + 0.2, 0),
+      );
+      // A door for every owner, and machinery on the roof.
+      const door = mesh(box(0.05, 0.3, pieces > 12 ? 0.16 : 0.3), PAINT.brass, Math.cos(middle) * (RADIUS + 0.02), 0.31, -Math.sin(middle) * (RADIUS + 0.02));
+      door.rotation.y = middle;
+      const vent = mesh(box(0.2, 0.13, 0.16), PAINT.steel, Math.cos(middle) * 1.02, HEIGHT + 0.16, -Math.sin(middle) * 1.02);
+      vent.rotation.y = middle;
+      group.add(door, vent);
       group.position.y = 0.18;
       this.scene.add(group);
       return { group, wall, roof };
@@ -82,9 +103,9 @@ export default class ShareScene extends SceneModel<ShareState> {
       w.group.position.set(Math.cos(a) * out, 0.18, -Math.sin(a) * out);
       w.group.scale.y = h;
       w.roof.color.set(PAINT.plum).lerp(this.shade.set(PAINT.buy), m);
-      w.wall.color.set(PAINT.paper).lerp(this.shade.set('#b9a0ff'), m);
+      w.wall.color.set(PAINT.paper).lerp(this.shade.set('#a9c2f7'), m);
       const r = (this.pieces > 12 ? 2.2 : 1.75) + out;
-      this.crowd.put({ x: Math.cos(a) * r, y: 0.18 + (HEIGHT + 0.12) * h, z: -Math.sin(a) * r, face: a + Math.PI / 2, scale: this.pieces > 12 ? 1.05 : 1.55, pose: 'calm', color: m > 0.5 ? PAINT.buy : PAINT.paper }, i + 3);
+      this.crowd.put({ x: Math.cos(a) * r, y: 0.18 + (HEIGHT + 0.1) * h, z: -Math.sin(a) * r, face: a + Math.PI / 2, scale: this.pieces > 12 ? 1.05 : 1.55, pose: 'calm', color: m > 0.5 ? PAINT.buy : '#59676c' }, i + 3);
     });
     this.crowd.done();
     return moving;
